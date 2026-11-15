@@ -162,6 +162,151 @@ describe('ActiveVisitsTable', () => {
     expect(screen.queryByText('Some One')).not.toBeInTheDocument();
   });
 
+  it('retains observation columns and values when filtering by name', async () => {
+    const user = userEvent.setup();
+
+    mockUseActiveVisits.mockReturnValue({
+      activeVisits: [
+        {
+          ...mockActiveVisits[0],
+          observations: {
+            '160225AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA': [
+              {
+                value: { uuid: '1065AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', display: 'Patient is sick' },
+                uuid: 'obs-uuid-1',
+              } as unknown as Observation,
+            ],
+            '5484AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA': [
+              {
+                value: 'Not done',
+                uuid: 'obs-uuid-2',
+              } as unknown as Observation,
+            ],
+          },
+        },
+        {
+          ...mockActiveVisits[1],
+          observations: {
+            '160225AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA': [
+              {
+                value: { uuid: '1066AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', display: 'Patient is healthy' },
+                uuid: 'obs-uuid-3',
+              } as unknown as Observation,
+            ],
+            '5484AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA': [
+              {
+                value: 'Completed',
+                uuid: 'obs-uuid-4',
+              } as unknown as Observation,
+            ],
+          },
+        },
+      ],
+      isLoading: false,
+      isValidating: false,
+      error: undefined,
+      totalResults: 2,
+    });
+
+    render(<ActiveVisitsTable />);
+
+    const searchInput = screen.getByPlaceholderText('Filter table');
+    await user.type(searchInput, 'John');
+
+    expect(screen.getByText('John Doe')).toBeInTheDocument();
+    expect(screen.queryByText('Some One')).not.toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: /Patient is sick/ })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: /Not done/ })).toBeInTheDocument();
+  });
+
+  it('filters active visits by observation value', async () => {
+    const user = userEvent.setup();
+
+    mockUseActiveVisits.mockReturnValue({
+      activeVisits: [
+        {
+          ...mockActiveVisits[0],
+          observations: {
+            '160225AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA': [
+              {
+                value: { uuid: '1065AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', display: 'Patient is sick' },
+                uuid: 'obs-uuid-1',
+              } as unknown as Observation,
+            ],
+            '5484AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA': [
+              {
+                value: 'Not done',
+                uuid: 'obs-uuid-2',
+              } as unknown as Observation,
+            ],
+          },
+        },
+        {
+          ...mockActiveVisits[1],
+          observations: {
+            '160225AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA': [
+              {
+                value: { uuid: '1066AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', display: 'Patient is healthy' },
+                uuid: 'obs-uuid-3',
+              } as unknown as Observation,
+            ],
+            '5484AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA': [
+              {
+                value: 'Completed',
+                uuid: 'obs-uuid-4',
+              } as unknown as Observation,
+            ],
+          },
+        },
+      ],
+      isLoading: false,
+      isValidating: false,
+      error: undefined,
+      totalResults: 2,
+    });
+
+    render(<ActiveVisitsTable />);
+
+    const searchInput = screen.getByPlaceholderText('Filter table');
+    await user.type(searchInput, 'healthy');
+
+    expect(screen.getByText('Some One')).toBeInTheDocument();
+    expect(screen.queryByText('John Doe')).not.toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: /Patient is healthy/ })).toBeInTheDocument();
+  });
+
+  it('does not falsely match nested observation objects when searching for "object"', async () => {
+    const user = userEvent.setup();
+
+    mockUseActiveVisits.mockReturnValue({
+      activeVisits: [
+        {
+          ...mockActiveVisits[0],
+          observations: {
+            '160225AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA': [
+              {
+                value: { uuid: '1065AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', display: 'Patient is sick' },
+                uuid: 'obs-uuid-1',
+              } as unknown as Observation,
+            ],
+          },
+        },
+      ],
+      isLoading: false,
+      isValidating: false,
+      error: undefined,
+      totalResults: 1,
+    });
+
+    render(<ActiveVisitsTable />);
+
+    const searchInput = screen.getByPlaceholderText('Filter table');
+    await user.type(searchInput, 'object');
+
+    expect(screen.getByText('No visits to display')).toBeInTheDocument();
+    expect(screen.queryByText('John Doe')).not.toBeInTheDocument();
+  });
+
   it('displays empty state when there are no active visits', () => {
     mockUseActiveVisits.mockReturnValue({
       activeVisits: [],

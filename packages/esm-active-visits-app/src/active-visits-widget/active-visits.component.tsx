@@ -69,21 +69,23 @@ const ActiveVisitsTable = () => {
   );
 
   const searchResults = useMemo(() => {
-    if (activeVisits !== undefined && activeVisits.length > 0) {
-      if (searchString && searchString.trim() !== '') {
-        const search = searchString.toLowerCase();
-        return activeVisits?.filter((activeVisitRow) =>
-          Object.entries(activeVisitRow).some(([header, value]) => {
-            if (header === 'patientUuid') {
-              return false;
-            }
-            return `${value}`.toLowerCase().includes(search);
-          }),
-        );
-      }
+    const transformedActiveVisits = activeVisits?.map(transformVisitForDisplay) ?? [];
+
+    if (searchString && searchString.trim() !== '') {
+      const search = searchString.toLowerCase();
+      const ignoredProperties = ['observations', 'patientUuid', 'visitUuid', 'id'];
+
+      return transformedActiveVisits.filter((activeVisitRow) =>
+        Object.entries(activeVisitRow).some(([header, value]) => {
+          if (ignoredProperties.includes(header) || value == null) {
+            return false;
+          }
+          return `${value}`.toLowerCase().includes(search);
+        }),
+      );
     }
 
-    return activeVisits.map(transformVisitForDisplay);
+    return transformedActiveVisits;
   }, [searchString, activeVisits, transformVisitForDisplay]);
 
   const { sortedRows, sortRow } = useActiveVisitsSorting(searchResults);
@@ -223,7 +225,7 @@ const ActiveVisitsTable = () => {
                       </TableExpandRow>
                       {row.isExpanded ? (
                         <TableRow className={styles.expandedActiveVisitRow}>
-                          <th colSpan={headers.length + 2}>
+                          <th colSpan={headers.length + 1}>
                             <ExtensionSlot
                               className={styles.visitSummaryContainer}
                               name="visit-summary-slot"
@@ -235,7 +237,7 @@ const ActiveVisitsTable = () => {
                           </th>
                         </TableRow>
                       ) : (
-                        <TableExpandedRow className={styles.hiddenRow} colSpan={headers.length + 2} />
+                        <TableExpandedRow className={styles.hiddenRow} colSpan={headers.length + 1} />
                       )}
                     </React.Fragment>
                   );
@@ -257,8 +259,8 @@ const ActiveVisitsTable = () => {
       )}
       {paginated && (
         <Pagination
-          forwardText="Next page"
-          backwardText="Previous page"
+          forwardText={t('nextPage', 'Next page')}
+          backwardText={t('previousPage', 'Previous page')}
           page={currentPage}
           pageSize={pageSize}
           pageSizes={pageSizes}

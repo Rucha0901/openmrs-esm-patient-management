@@ -75,7 +75,7 @@ export function useActiveVisits() {
       id: visit.uuid,
       idNumber: null,
       gender: visit?.patient?.person?.gender,
-      location: visit?.location?.uuid,
+      location: visit?.location?.name ?? visit?.location?.display ?? visit?.location?.uuid,
       name: visit?.patient?.person?.display,
       patientUuid: visit?.patient?.uuid,
       visitStartTime: formatDatetime(parseDate(visit?.startDatetime)),
